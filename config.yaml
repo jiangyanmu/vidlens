@@ -37,8 +37,11 @@ render:
   transition: 0.0       # crossfade 秒數，0 = 硬切
 
 narrate:
-  # TTS 旁白（edge-tts，免金鑰但需連網）
-  voice: zh-TW-HsiaoChenNeural   # 另有 zh-TW-YunJheNeural（男）、zh-TW-HsiaoYuNeural（女）
+  # engine: kokoro = 本機離線（Apache 2.0，授權乾淨，但只有中國腔）
+  #         edge   = 微軟 Edge 朗讀端點（有台灣腔，但非公開 API、無商用授權）
+  engine: kokoro
+  voice: zm_yunxi                # kokoro：zm_yunxi / zm_yunyang（男）、zf_xiaoxiao / zf_xiaoyi（女）
+                                 # edge  ：zh-TW-HsiaoChenNeural、zh-TW-YunJheNeural…
   rate: "+0%"                    # 念太慢蓋到下一句就調成 +10% ~ +20%
 
 music:

@@ -2,6 +2,9 @@
 __pycache__/
 *.pyc
 
+# piper 的中文字音模型會下載到 CWD，用 kokoro 就不會有
+g2pW/
+
 # 產出物與素材都不進版控
 input/*
 !input/.gitkeep

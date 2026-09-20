@@ -10,6 +10,9 @@ dependencies = [
     "pillow>=10.0",
     "pyyaml>=6.0",
     "edge-tts>=7.0",
+    "kokoro>=0.9",
+    "misaki[zh]>=0.9",
+    "soundfile>=0.12",
 ]
 
 [project.scripts]

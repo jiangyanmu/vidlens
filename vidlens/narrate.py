@@ -14,6 +14,7 @@ from .common import load_config, run, tc
 _DIALOGUE = re.compile(r"^Dialogue:\s*[^,]*,([^,]+),[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,[^,]*,(.*)$")
 _TAGS = re.compile(r"\{[^}]*\}")
 _CUE = re.compile(r"^(?:(\d+):)?(\d+):(\d+(?:\.\d+)?)\s+(.+)$")
+_LOUDNORM = "loudnorm=I=-16:TP=-1.5:LRA=11"
 
 
 def _ass_seconds(stamp: str) -> float:
@@ -64,15 +65,49 @@ def load_script(path: Path) -> list[tuple[float, str]]:
     return sorted(cues)
 
 
-async def _synth_all(cues, voice: str, rate: str, out_dir: Path) -> list[Path]:
+def _speed(rate: str) -> float:
+    """edge 的 "+15%" 換算成 kokoro 的 speed 倍率。"""
+    return 1.0 + int(str(rate).strip().rstrip("%") or 0) / 100
+
+
+def synth(texts: list[str], voice: str, rate: str, out_dir: Path,
+          engine: str, prefix: str = "line") -> list[Path]:
+    """把每句合成成獨立音檔，回傳依序的路徑。"""
+    if engine == "kokoro":
+        return _synth_kokoro(texts, voice, rate, out_dir, prefix)
+    if engine == "edge":
+        return asyncio.run(_synth_edge(texts, voice, rate, out_dir, prefix))
+    raise ValueError(f"不認得的 TTS 引擎：{engine}（可用 kokoro / edge）")
+
+
+def _synth_kokoro(texts, voice: str, rate: str, out_dir: Path, prefix: str) -> list[Path]:
+    import numpy as np
+    import soundfile as sf
+    from kokoro import KPipeline
+
+    # 模型載入很慢，整批共用同一個 pipeline
+    pipe = KPipeline(lang_code="z", repo_id="hexgrad/Kokoro-82M")
+    speed = _speed(rate)
+    out = []
+    for i, text in enumerate(texts, 1):
+        chunks = [a for _, _, a in pipe(text, voice=voice, speed=speed)]
+        if not chunks:
+            raise RuntimeError(f"kokoro 沒有輸出：{text[:20]}")
+        p = out_dir / f"{prefix}_{i:03d}.wav"
+        sf.write(str(p), np.concatenate(chunks), 24000)
+        out.append(p)
+    return out
+
+
+async def _synth_edge(texts, voice: str, rate: str, out_dir: Path, prefix: str) -> list[Path]:
     import edge_tts
 
     async def one(i: int, text: str) -> Path:
-        p = out_dir / f"line_{i:03d}.mp3"
+        p = out_dir / f"{prefix}_{i:03d}.mp3"
         await edge_tts.Communicate(text, voice, rate=rate).save(str(p))
         return p
 
-    return await asyncio.gather(*(one(i, t) for i, (_, t) in enumerate(cues, 1)))
+    return await asyncio.gather(*(one(i, t) for i, t in enumerate(texts, 1)))
 
 
 def _duration(p: Path) -> float:
@@ -82,31 +117,32 @@ def _duration(p: Path) -> float:
     ]).strip())
 
 
-# 挑過的候選：台灣腔優先，另放兩個中國腔供對照
-DEMO_VOICES = [
-    "zh-TW-HsiaoChenNeural",
-    "zh-TW-HsiaoYuNeural",
-    "zh-TW-YunJheNeural",
-    "zh-CN-XiaoxiaoNeural",
-    "zh-CN-YunyangNeural",
-]
+# 本機引擎只有中國腔，雲端才有台灣腔
+DEMO_VOICES = {
+    "kokoro": ["zm_yunxi", "zm_yunyang", "zf_xiaoxiao", "zf_xiaoyi"],
+    "edge": ["zh-TW-HsiaoChenNeural", "zh-TW-HsiaoYuNeural", "zh-TW-YunJheNeural",
+             "zh-CN-XiaoxiaoNeural", "zh-CN-YunyangNeural"],
+}
 DEMO_TEXT = "近三重國小捷運站，步行只要九分鐘。權狀十點一五坪，主建八點一六坪。"
 
 
-def demo(out: Path, text: str, voices: list[str], rate: str = "+0%") -> list[tuple[str, float, float]]:
+def demo(out: Path, text: str, voices: list[str], engine: str,
+         rate: str = "+0%") -> list[tuple[str, float, float]]:
     """把每個候選聲線串成一個試聽檔，回傳 [(voice, 起點, 長度)]。"""
     tmp = out.parent / "_voice_demo"
     tmp.mkdir(parents=True, exist_ok=True)
-    cues = [(0.0, f"{i}號。{text}") for i, _ in enumerate(voices, 1)]
 
-    files = asyncio.run(_synth_all_voices(cues, voices, rate, tmp))
+    files = []
+    for i, v in enumerate(voices, 1):
+        files += synth([f"{i}號。{text}"], v, rate, tmp, engine, prefix=f"demo{i}")
     durations = [_duration(f) for f in files]
 
     cmd = ["ffmpeg", "-y", "-v", "error"]
     for f in files:
         cmd += ["-i", str(f)]
     # 每段補 0.8 秒靜音當間隔，接起來才聽得出來換人
-    chains = [f"[{i}:a]aresample=44100,apad=pad_dur=0.8[p{i}]" for i in range(len(files))]
+    chains = [f"[{i}:a]aresample=44100,{_LOUDNORM},apad=pad_dur=0.8[p{i}]"
+              for i in range(len(files))]
     chains.append("".join(f"[p{i}]" for i in range(len(files)))
                   + f"concat=n={len(files)}:v=0:a=1[out]")
     cmd += ["-filter_complex", ";".join(chains), "-map", "[out]",
@@ -120,24 +156,12 @@ def demo(out: Path, text: str, voices: list[str], rate: str = "+0%") -> list[tup
     return marks
 
 
-async def _synth_all_voices(cues, voices: list[str], rate: str, out_dir: Path) -> list[Path]:
-    import edge_tts
-
-    async def one(i: int, text: str, voice: str) -> Path:
-        p = out_dir / f"demo_{i:02d}.mp3"
-        await edge_tts.Communicate(text, voice, rate=rate).save(str(p))
-        return p
-
-    return await asyncio.gather(
-        *(one(i, t, v) for i, ((_, t), v) in enumerate(zip(cues, voices), 1))
-    )
-
-
 def build(ws: Path, total: float, voice: str | None = None, rate: str | None = None,
-          force: bool = False) -> tuple[Path, list[str]]:
+          force: bool = False, engine: str | None = None) -> tuple[Path, list[str]]:
     """合成旁白音軌，回傳 (音檔路徑, 時間超出下一句的警告清單)。"""
     cfg = load_config().get("narrate", {})
-    voice = voice or cfg.get("voice", "zh-TW-HsiaoChenNeural")
+    engine = engine or cfg.get("engine", "kokoro")
+    voice = voice or cfg.get("voice", "zm_yunxi")
     rate = rate or cfg.get("rate", "+0%")
 
     script = ws / "narration.txt"
@@ -157,7 +181,7 @@ def build(ws: Path, total: float, voice: str | None = None, rate: str | None = N
     if out.exists() and not force:
         return out, []
 
-    files = asyncio.run(_synth_all(cues, voice, rate, lines_dir))
+    files = synth([t for _, t in cues], voice, rate, lines_dir, engine)
     durations = [_duration(f) for f in files]
 
     warnings = []
@@ -179,7 +203,9 @@ def build(ws: Path, total: float, voice: str | None = None, rate: str | None = N
         for i, (start, _) in enumerate(cues)
     ]
     mix = "".join(f"[d{i}]" for i in range(len(cues)))
-    chains.append(f"{mix}amix=inputs={len(cues)}:normalize=0,apad[out]")
+    # 各家 TTS 的輸出音量差很多（kokoro 比 edge 小約 10 dB），
+    # 這裡統一正規化，下游 EDL 才不用各自補音量
+    chains.append(f"{mix}amix=inputs={len(cues)}:normalize=0,{_LOUDNORM},apad[out]")
     cmd += [
         "-filter_complex", ";".join(chains),
         "-map", "[out]", "-t", f"{total:.3f}",

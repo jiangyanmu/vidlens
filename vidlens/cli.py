@@ -158,13 +158,17 @@ def tighten(video: Path = typer.Argument(..., help="已分析過的影片")):
 
 @app.command()
 def voices(
+    engine: str = typer.Option("kokoro", "--engine", help="kokoro（本機）或 edge（雲端）"),
     text: str = typer.Option(None, "--text", help="試聽用的句子，預設是房屋物件範例"),
     rate: str = typer.Option("+0%", "--rate", help="語速，如 +15%"),
 ):
     """把候選 TTS 聲線串成一個試聽檔，聽完再決定用哪個。"""
-    out = ROOT / "output" / "voice_demo.mp3"
+    if engine not in narrate_mod.DEMO_VOICES:
+        raise typer.BadParameter(f"engine 只能是 {'/'.join(narrate_mod.DEMO_VOICES)}")
+    out = ROOT / "output" / f"voice_demo_{engine}.mp3"
     out.parent.mkdir(exist_ok=True)
-    marks = narrate_mod.demo(out, text or narrate_mod.DEMO_TEXT, narrate_mod.DEMO_VOICES, rate)
+    marks = narrate_mod.demo(out, text or narrate_mod.DEMO_TEXT,
+                             narrate_mod.DEMO_VOICES[engine], engine, rate)
     for i, (voice, start, dur) in enumerate(marks, 1):
         _echo(f"  {i}號  {tc(start)}  {voice}（{dur}s）")
     _echo(f"完成 → {out.relative_to(ROOT)}")
@@ -175,6 +179,7 @@ def narrate(
     video: Path = typer.Argument(..., help="已分析過的影片"),
     voice: str = typer.Option(None, "--voice", help="TTS 語音，預設讀 config"),
     rate: str = typer.Option(None, "--rate", help="語速，如 +15%（念太慢蓋到下一句時調）"),
+    engine: str = typer.Option(None, "--engine", help="kokoro（本機）或 edge（雲端）"),
     force: bool = typer.Option(False, "--force", help="重新合成"),
 ):
     """把字卡念成旁白音軌（edge-tts，需連網）。"""
@@ -183,7 +188,7 @@ def narrate(
     script = ws / "narration.txt"
     existed = script.exists()
 
-    out, warnings = narrate_mod.build(ws, meta["duration"], voice, rate, force)
+    out, warnings = narrate_mod.build(ws, meta["duration"], voice, rate, force, engine)
     if not existed:
         _echo(f"已從 captions.ass 產生草稿 → {script.relative_to(ROOT)}")
         _echo("改成順口的說法後再跑一次 narrate --force 效果會更好")
