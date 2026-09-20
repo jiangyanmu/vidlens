@@ -65,6 +65,10 @@ uv run vidlens narrate input/demo.mp4 --force     # 改完 narration.txt 後重�
 
 沒有對白的影片（空間巡禮、開箱）要的是**字卡**不是逐句字幕，用 `.ass` 才能控位置、色塊與淡入；`.srt` 只能給置底白字。搭配 `narrate` 就能把字卡念成旁白。
 
+## 模型位置
+
+Whisper 與 Kokoro 的模型都下載到專案內的 `models/`（`vidlens/__init__.py` 把 `HF_HOME` 指過去），不會散進 `~/.cache/huggingface`。`models/` 不進版控。
+
 ## 參數
 
 `config.yaml`：Whisper 模型與裝置、縮圖大小、靜音門檻、背景音樂預設、`auto`（口頭禪清單、padding、精華候選長度上下限）。

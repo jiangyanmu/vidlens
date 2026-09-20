@@ -5,6 +5,9 @@ __pycache__/
 # piper 的中文字音模型會下載到 CWD，用 kokoro 就不會有
 g2pW/
 
+# TTS 與 Whisper 模型（HF_HOME 指到這裡，見 vidlens/__init__.py）
+models/
+
 # 產出物與素材都不進版控
 input/*
 !input/.gitkeep

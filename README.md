@@ -13,7 +13,14 @@
 uv sync
 ```
 
-第一次執行 `analyze` 會自動下載 Whisper 模型（預設 `small`，約 500MB）。
+第一次執行會自動下載模型到專案內的 `models/`（不進全域的 `~/.cache/huggingface`）：
+
+| 模型 | 大小 | 用途 |
+|---|---|---|
+| faster-whisper small | 約 460 MB | 逐字稿 |
+| Kokoro-82M | 約 315 MB | TTS 旁白 |
+
+`models/` 已在 `.gitignore`；要換位置就自己設 `HF_HOME` 環境變數，程式只在沒設定時才指向專案內。
 
 ## 使用
 
