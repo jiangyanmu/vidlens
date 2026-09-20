@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+
+# 產出物與素材都不進版控
+input/*
+!input/.gitkeep
+workspace/*
+!workspace/.gitkeep
+output/*
+!output/.gitkeep

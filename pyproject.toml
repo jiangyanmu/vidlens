@@ -1,0 +1,19 @@
+[project]
+name = "vidlens"
+version = "0.1.0"
+description = "用 Claude Code 分析並剪輯影片"
+requires-python = ">=3.10"
+dependencies = [
+    "typer>=0.12",
+    "faster-whisper>=1.0",
+    "scenedetect[opencv]>=0.6.4",
+    "pillow>=10.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+vidlens = "vidlens.cli:app"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

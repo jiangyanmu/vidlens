@@ -1,0 +1,57 @@
+# vidlens
+
+把影片「翻譯」成文字與少量縮圖，讓 Claude 讀索引而不是讀影片；再由 Claude 產生剪輯清單（EDL），人工確認後自動輸出成品。
+
+## 前置需求
+
+- [uv](https://docs.astral.sh/uv/)
+- FFmpeg / ffprobe 在 PATH 上
+
+## 安裝
+
+```bash
+uv sync
+```
+
+第一次執行 `analyze` 會自動下載 Whisper 模型（預設 `small`，約 500MB）。
+
+## 使用
+
+```bash
+# 1. 把影片放進 input/，然後分析（已存在的結果會跳過，--force 可強制重跑）
+uv run vidlens analyze input/demo.mp4
+
+# 2. 在 Claude Code 裡說需求，例如「剪成 60 秒精華」
+#    Claude 會讀 workspace/demo/video_index.md 並產出 workspace/demo/edl/v1.json
+
+# 3. 檢查與預覽
+uv run vidlens validate workspace/demo/edl/v1.json
+uv run vidlens preview  workspace/demo/edl/v1.json
+
+# 4. 正式輸出到 output/
+uv run vidlens render   workspace/demo/edl/v1.json
+```
+
+### 自動產生 EDL 草稿
+
+```bash
+uv run vidlens tighten    input/demo.mp4        # 去掉靜音與口頭禪
+uv run vidlens highlights input/demo.mp4 -d 60  # 挑 60 秒精華候選
+```
+
+兩者都只是先幫你挑一輪，產出的是普通 EDL，再交給 Claude 或自己調整。
+
+### 進階
+
+- **多支影片合併**：在片段裡各自指定 `"source"`，不同解析度／fps／取樣率會自動正規化。
+- **背景音樂**：EDL 加 `"music": {"file": "input/bgm.mp3", "volume": 0.15}`，短於成品會自動循環。
+- **直式輸出**：`"output": {"resolution": "1080x1920"}`，用 cover + crop 不變形。
+- **燒字幕**：`"output": {"subtitles": true}`。不燒也一定會輸出對時好的 `.srt`。
+
+EDL 格式與工作規則見 [CLAUDE.md](CLAUDE.md)；參數（Whisper 模型、縮圖大小、靜音門檻等）見 `config.yaml`。
+
+## 測試
+
+```bash
+uv run python test_vidlens.py
+```

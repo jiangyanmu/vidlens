@@ -1,0 +1,58 @@
+# vidlens 參數
+
+whisper:
+  model: small          # tiny / base / small / medium / large-v3（medium 中文較準但慢）
+  device: auto          # auto / cpu / cuda
+  compute_type: int8    # CPU 用 int8；GPU 可改 float16
+  language: zh          # 留空則自動偵測
+  vad_filter: true
+  word_timestamps: true # 自動去口頭禪需要逐字時間碼
+
+proxy:
+  height: 480
+  crf: 28
+  preset: veryfast
+
+scenes:
+  threshold: 27.0       # ContentDetector 靈敏度，越小越敏感
+  min_scene_len: 15     # 最短場景（frames）
+
+silence:
+  noise_db: -35
+  min_duration: 0.8
+
+sheets:
+  thumb_width: 480
+  grid: [4, 4]          # 每張縮圖牆 4x4 = 16 格
+  jpeg_quality: 80
+
+render:
+  crf: 20
+  preset: medium
+  audio_bitrate: 192k
+  # 預設輸出；EDL 內的 output 欄位可覆蓋
+  resolution: null      # 例如 "1080x1920"；null = 沿用原始
+  fps: null
+  transition: 0.0       # crossfade 秒數，0 = 硬切
+
+music:
+  # EDL 的 music 欄位可覆蓋這些預設
+  volume: 0.15          # 相對原聲的音量；人聲被蓋過就調低
+  fade_in: 0.5
+  fade_out: 2.0
+
+auto:
+  # vidlens tighten：自動去靜音與口頭禪
+  keep_padding: 0.15    # 剪點前後保留的緩衝秒數，避免切到字頭字尾
+  min_clip: 0.4         # 短於此的片段直接丟掉
+  merge_gap: 0.3        # 兩段間隔小於此就併成一段
+  # 保守起見只列明顯的語助詞；「那個」「這個」常是正常用詞，要加自己補
+  fillers: ["嗯", "呃", "痾", "欸", "唉", "um", "uh", "erm", "ah"]
+
+  # vidlens highlights：自動挑精華候選
+  min_highlight: 3.0    # 候選片段最短秒數
+  max_highlight: 20.0   # 超過就從場景開頭截斷
+
+preview:
+  height: 360
+  crf: 30
