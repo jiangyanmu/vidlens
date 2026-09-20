@@ -1,0 +1,17 @@
+{
+  "source": "input/房屋介紹.mp4",
+  "goal": "房屋物件介紹：燒入字卡，保留現場音並降噪提升（音樂待補）",
+  "target_duration": null,
+  "output": {
+    "subtitles": "workspace/房屋介紹/captions.ass",
+    "source_volume": 1.0,
+    "audio_filter": "highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-20:TP=-1.5:LRA=11"
+  },
+  "clips": [
+    {
+      "start": 0.0,
+      "end": 64.27,
+      "reason": "整支保留，只加字卡"
+    }
+  ]
+}

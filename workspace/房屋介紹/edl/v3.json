@@ -1,0 +1,21 @@
+{
+  "source": "input/房屋介紹.mp4",
+  "goal": "房屋物件介紹：字卡＋TTS 旁白",
+  "target_duration": null,
+  "output": {
+    "subtitles": "workspace/房屋介紹/captions.ass",
+    "source_volume": 0.15,
+    "audio_filter": "highpass=f=80,afftdn=nr=12:nf=-45,loudnorm=I=-20:TP=-3",
+    "voice": {
+      "file": "workspace/房屋介紹/narration.mp3",
+      "volume": 1.0
+    }
+  },
+  "clips": [
+    {
+      "start": 0.0,
+      "end": 64.27,
+      "reason": "整支保留，只加字卡與旁白"
+    }
+  ]
+}

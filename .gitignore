@@ -13,5 +13,14 @@ input/*
 !input/.gitkeep
 workspace/*
 !workspace/.gitkeep
+# 分析結果可以重跑，但字卡與旁白台詞是手寫的，弄丟就沒了
+!workspace/*/
+workspace/*/*
+!workspace/*/captions.ass
+!workspace/*/narration.txt
+!workspace/*/edl/
 output/*
 !output/.gitkeep
+
+# 對話中貼上的截圖會落在專案根目錄
+image.png

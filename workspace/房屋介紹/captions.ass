@@ -1,0 +1,43 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+; 全部用 BorderStyle 1（描邊＋陰影）。
+; 不要用 BorderStyle 3：色塊是「逐行」畫的，多行文字寬度不同就會疊成階梯狀，
+; 半透明的話重疊處還會變更深。描邊不會有這個問題，深淺背景都讀得到。
+Style: Title,   Microsoft JhengHei, 58, &H00FFFFFF, &H00101010, &HB0000000, -1, 0, 1, 4, 3, 8, 70, 70, 60, 136
+Style: Room,    Microsoft JhengHei, 42, &H00FFFFFF, &H00101010, &HB0000000, -1, 0, 1, 4, 3, 1, 56, 56, 52, 136
+Style: Spec,    Microsoft JhengHei, 32, &H00FFFFFF, &H00101010, &HB0000000,  0, 0, 1, 3, 2, 3, 56, 56, 52, 136
+Style: End,     Microsoft JhengHei, 50, &H00FFFFFF, &H00101010, &HB0000000, -1, 0, 1, 4, 3, 5, 70, 70, 60, 136
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+
+; ── 開場鉤子：先講賣點再報規格。延到 1.5s 進場，等運鏡轉進臥室 ──
+Dialogue: 0, 0:00:01.50, 0:00:06.20, Title,   , 0, 0, 0, , {\fad(400,400)}三重國小捷運站　步行 9 分鐘\N{\fs34}低總價電梯豪華大套房　全新整理
+
+; ── 0-18s 臥室 ──
+Dialogue: 0, 0:00:07.00, 0:00:17.80, Room,    , 0, 0, 0, , {\fad(300,300)}主臥　1房1廳1衛\N{\fs30\b0}全新整理高檔大套房
+Dialogue: 0, 0:00:09.00, 0:00:17.80, Spec,    , 0, 0, 0, , {\fad(300,300)}權狀 10.15 坪　主建 8.16 坪
+
+; ── 18-27s 後陽台 ──
+Dialogue: 0, 0:00:18.60, 0:00:27.00, Room,    , 0, 0, 0, , {\fad(300,300)}獨立後陽台\N{\fs30\b0}儲熱式電熱水器　曬衣空間
+
+; ── 27-36s 廚房與玄關 ──
+Dialogue: 0, 0:00:27.80, 0:00:36.40, Room,    , 0, 0, 0, , {\fad(300,300)}廚房流理台\N{\fs30\b0}獨立玄關　鞋櫃與梳妝區
+
+; ── 36-45s 過渡鏡頭，改講外部機能（畫面沒東西可標，資訊正好放這） ──
+Dialogue: 0, 0:00:37.20, 0:00:45.50, Room,    , 0, 0, 0, , {\fad(300,300)}生活機能\N{\fs30\b0}學區、公園、醫院、市場　食衣住行免煩惱
+Dialogue: 0, 0:00:39.00, 0:00:45.50, Spec,    , 0, 0, 0, , {\fad(300,300)}捷運站 600 公尺
+
+; ── 45-55s 衛浴 ──
+Dialogue: 0, 0:00:46.20, 0:00:54.60, Room,    , 0, 0, 0, , {\fad(300,300)}衛浴\N{\fs30\b0}淋浴間乾濕分離
+
+; ── 55-64s 收尾：規格與聯絡 ──
+Dialogue: 0, 0:00:55.40, 0:01:00.00, End,     , 0, 0, 0, , {\fad(400,300)}華廈　4/7 樓　屋齡 43 年\N{\fs34}新北市三重區
+Dialogue: 0, 0:01:00.40, 0:01:04.20, End,     , 0, 0, 0, , {\fad(400,600)}近國道 1 號　樓下即公車站牌\N{\fs34}專員：葦緁、紜綺

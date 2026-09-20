@@ -1,0 +1,16 @@
+{
+  "source": "input/房屋介紹.mp4",
+  "goal": "房屋物件介紹：燒入字卡、壓低環境雜音（音樂待補）",
+  "target_duration": null,
+  "output": {
+    "subtitles": "workspace/房屋介紹/captions.ass",
+    "source_volume": 0.0
+  },
+  "clips": [
+    {
+      "start": 0.0,
+      "end": 64.27,
+      "reason": "整支保留，只加字卡"
+    }
+  ]
+}

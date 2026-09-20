@@ -63,7 +63,11 @@ uv run vidlens narrate input/demo.mp4 --force     # 改完 narration.txt 後重�
 | `voice` | 旁白音軌 `{file, volume}`，不循環、音量為主 |
 | `music` | 背景音樂 `{file, volume, fade_in, fade_out}`，短於成品會循環 |
 
-沒有對白的影片（空間巡禮、開箱）要的是**字卡**不是逐句字幕，用 `.ass` 才能控位置、色塊與淡入；`.srt` 只能給置底白字。搭配 `narrate` 就能把字卡念成旁白。
+沒有對白的影片（空間巡禮、開箱）要的是**字卡**不是逐句字幕，用 `.ass` 才能控位置與淡入；`.srt` 只能給置底白字。搭配 `narrate` 就能把字卡念成旁白。
+
+**字卡樣式不要用 `BorderStyle=3`（色塊）。** ASS 的色塊是逐行畫的，用 `\N` 換行且兩行寬度不同時會疊成階梯狀，半透明的話重疊處還會變更深。一律用 `BorderStyle=1`（描邊＋陰影），深淺背景都讀得到。
+
+`workspace/<影片名>/` 底下只有 `captions.ass`、`narration.txt`、`edl/` 進版控（這些是手寫的），其餘分析結果都可以重跑。
 
 ## 模型位置
 
