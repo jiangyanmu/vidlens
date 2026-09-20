@@ -21,6 +21,10 @@ uv run vidlens render   workspace/demo/edl/v1.json   # 正式輸出到 output/
 # 自動產生 EDL 草稿（仍需人工／Claude 檢視調整）
 uv run vidlens tighten    input/demo.mp4          # 去掉靜音與口頭禪
 uv run vidlens highlights input/demo.mp4 -d 60    # 挑 60 秒精華候選
+
+# TTS 旁白（edge-tts，需連網、免金鑰）
+uv run vidlens narrate input/demo.mp4             # 首次會從 captions.ass 產生 narration.txt 草稿
+uv run vidlens narrate input/demo.mp4 --force     # 改完 narration.txt 後重新合成
 ```
 
 `tighten` / `highlights` 產出的是候選草稿，存成新版本 EDL。要調整就讀 `video_index.md` 後改成下一個版本，不要直接改草稿。
@@ -48,6 +52,18 @@ uv run vidlens highlights input/demo.mp4 -d 60    # 挑 60 秒精華候選
 - `target_duration` 明寫成 `null` 代表「沒有目標長度」，驗證就不會去猜 `goal` 裡的秒數。
 - 驗證規則：`start < end`、不超過該來源影片長度、同一來源的片段不重疊、來源與音樂檔存在、總長符合 `goal` 或 `target_duration`（±5%）。
 - 不論是否燒字幕，都會另外輸出對時好的 `.srt`（多來源會各自取用對應影片的逐字稿）。
+
+### `output` 的音訊與字幕欄位
+
+| 欄位 | 說明 |
+|---|---|
+| `subtitles` | `true` = 燒自動逐字稿；給路徑 = 燒那個 `.srt` / `.ass` 字卡檔 |
+| `audio_filter` | 直接傳給 ffmpeg 的原聲濾鏡字串，如 `highpass=f=80,afftdn=nr=12,loudnorm=I=-20` |
+| `source_volume` | 原聲音量倍率，`0` = 全靜音。**套在 `audio_filter` 之後**，所以是最後說了算 |
+| `voice` | 旁白音軌 `{file, volume}`，不循環、音量為主 |
+| `music` | 背景音樂 `{file, volume, fade_in, fade_out}`，短於成品會循環 |
+
+沒有對白的影片（空間巡禮、開箱）要的是**字卡**不是逐句字幕，用 `.ass` 才能控位置、色塊與淡入；`.srt` 只能給置底白字。搭配 `narrate` 就能把字卡念成旁白。
 
 ## 參數
 

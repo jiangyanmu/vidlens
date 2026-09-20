@@ -41,12 +41,24 @@ uv run vidlens highlights input/demo.mp4 -d 60  # 挑 60 秒精華候選
 
 兩者都只是先幫你挑一輪，產出的是普通 EDL，再交給 Claude 或自己調整。
 
+### TTS 旁白
+
+```bash
+uv run vidlens narrate input/demo.mp4          # 從 captions.ass 產生 narration.txt 草稿並合成
+uv run vidlens narrate input/demo.mp4 --force  # 改完台詞後重新合成
+```
+
+用 edge-tts（免金鑰，需連網），語音與語速在 `config.yaml` 的 `narrate` 區塊。
+台詞念太長蓋到下一句時會列出警告，調 `--rate +15%` 或把台詞縮短。
+
 ### 進階
 
 - **多支影片合併**：在片段裡各自指定 `"source"`，不同解析度／fps／取樣率會自動正規化。
 - **背景音樂**：EDL 加 `"music": {"file": "input/bgm.mp3", "volume": 0.15}`，短於成品會自動循環。
 - **直式輸出**：`"output": {"resolution": "1080x1920"}`，用 cover + crop 不變形。
-- **燒字幕**：`"output": {"subtitles": true}`。不燒也一定會輸出對時好的 `.srt`。
+- **燒字幕／字卡**：`"output": {"subtitles": true}` 燒自動逐字稿，或給 `.ass` 路徑燒自製字卡。不燒也一定會輸出對時好的 `.srt`。
+- **旁白**：`"output": {"voice": {"file": "workspace/demo/narration.mp3"}}`。
+- **原聲處理**：`"output": {"audio_filter": "highpass=f=80,afftdn=nr=12,loudnorm=I=-20", "source_volume": 0.15}`。
 
 EDL 格式與工作規則見 [CLAUDE.md](CLAUDE.md)；參數（Whisper 模型、縮圖大小、靜音門檻等）見 `config.yaml`。
 

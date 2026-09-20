@@ -36,6 +36,11 @@ render:
   fps: null
   transition: 0.0       # crossfade 秒數，0 = 硬切
 
+narrate:
+  # TTS 旁白（edge-tts，免金鑰但需連網）
+  voice: zh-TW-HsiaoChenNeural   # 另有 zh-TW-YunJheNeural（男）、zh-TW-HsiaoYuNeural（女）
+  rate: "+0%"                    # 念太慢蓋到下一句就調成 +10% ~ +20%
+
 music:
   # EDL 的 music 欄位可覆蓋這些預設
   volume: 0.15          # 相對原聲的音量；人聲被蓋過就調低

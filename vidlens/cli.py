@@ -13,6 +13,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 from . import auto as auto_mod  # noqa: E402
 from . import edl as edl_mod  # noqa: E402
+from . import narrate as narrate_mod  # noqa: E402
 from .common import ROOT, read_json, tc, workspace_for  # noqa: E402
 from .index_builder import build_index  # noqa: E402
 from .probe import duration_of, probe  # noqa: E402
@@ -153,6 +154,30 @@ def tighten(video: Path = typer.Argument(..., help="已分析過的影片")):
     )
     out = edl_mod.save(ws, edl)
     _echo(f"{edl['goal']}\n{len(edl['clips'])} 段 → {out.relative_to(ROOT)}")
+
+
+@app.command()
+def narrate(
+    video: Path = typer.Argument(..., help="已分析過的影片"),
+    voice: str = typer.Option(None, "--voice", help="TTS 語音，預設讀 config"),
+    rate: str = typer.Option(None, "--rate", help="語速，如 +15%（念太慢蓋到下一句時調）"),
+    force: bool = typer.Option(False, "--force", help="重新合成"),
+):
+    """把字卡念成旁白音軌（edge-tts，需連網）。"""
+    video = _resolve_video(video)
+    ws, meta = _analyzed(video)
+    script = ws / "narration.txt"
+    existed = script.exists()
+
+    out, warnings = narrate_mod.build(ws, meta["duration"], voice, rate, force)
+    if not existed:
+        _echo(f"已從 captions.ass 產生草稿 → {script.relative_to(ROOT)}")
+        _echo("改成順口的說法後再跑一次 narrate --force 效果會更好")
+    for w in warnings:
+        _echo(f"  ! {w}")
+    if warnings:
+        _echo("  → 調 --rate +15% 或把台詞縮短")
+    _echo(f"完成 → {out.relative_to(ROOT)}")
 
 
 @app.command()

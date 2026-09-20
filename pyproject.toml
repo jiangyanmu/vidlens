@@ -9,6 +9,7 @@ dependencies = [
     "scenedetect[opencv]>=0.6.4",
     "pillow>=10.0",
     "pyyaml>=6.0",
+    "edge-tts>=7.0",
 ]
 
 [project.scripts]

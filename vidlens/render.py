@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .common import ROOT, load_config, read_json, run, srt_time, workspace_for
-from .edl import clip_source, music_settings, resolve, sources, transition_seconds
+from .edl import clip_source, resolve, sources, track_settings, transition_seconds
 from .probe import dimensions_of, has_audio
 
 _SR, _LAYOUT = 44100, "stereo"
@@ -92,20 +92,31 @@ def _join(parts: list[str], n: int, xfade: float, durations: list[float]) -> tup
     return "[vc]", "[ac]"
 
 
-def _mix_music(parts: list[str], alabel: str, music_idx: int, m: dict, total: float) -> str:
-    """背景音樂：截到成品長度、調音量、淡入淡出，再混進原聲。"""
-    vol = float(m.get("volume", 0.15))
-    fin, fout = float(m.get("fade_in", 0) or 0), float(m.get("fade_out", 0) or 0)
-    chain = [f"[{music_idx}:a]atrim=duration={total:.3f}", "asetpts=PTS-STARTPTS",
-             f"volume={vol}"]
-    if fin > 0:
-        chain.append(f"afade=t=in:st=0:d={fin}")
-    if fout > 0:
-        chain.append(f"afade=t=out:st={max(0.0, total - fout):.3f}:d={fout}")
-    chain.append(_AFMT)
-    parts.append(",".join(chain) + "[bgm]")
-    # ponytail: 固定音量，沒做 sidechain ducking；人聲被蓋過就把 volume 調低
-    parts.append(f"{alabel}[bgm]amix=inputs=2:duration=first:normalize=0[amix]")
+def _mix_tracks(parts: list[str], alabel: str, extras: list[tuple[int, dict, str]],
+                total: float) -> str:
+    """把旁白／背景音樂疊到原聲上。
+
+    每軌各自截到成品長度、調音量、淡入淡出；amix 一定要 normalize=0，
+    否則兩軌混音會把每軌音量砍半。
+    """
+    labels = [alabel]
+    for idx, t, name in extras:
+        fin, fout = float(t.get("fade_in", 0) or 0), float(t.get("fade_out", 0) or 0)
+        chain = [f"[{idx}:a]atrim=duration={total:.3f}", "asetpts=PTS-STARTPTS",
+                 f"volume={float(t.get('volume', 1.0))}"]
+        if fin > 0:
+            chain.append(f"afade=t=in:st=0:d={fin}")
+        if fout > 0:
+            chain.append(f"afade=t=out:st={max(0.0, total - fout):.3f}:d={fout}")
+        chain.append("apad")          # 音軌比成品短時補靜音，amix 才不會提早收掉
+        chain.append(_AFMT)
+        parts.append(",".join(chain) + f"[{name}]")
+        labels.append(f"[{name}]")
+
+    # ponytail: 固定音量，沒做 sidechain ducking；旁白被蓋過就調低 music.volume
+    parts.append(
+        "".join(labels) + f"amix=inputs={len(labels)}:duration=first:normalize=0[amix]"
+    )
     return "[amix]"
 
 
@@ -160,24 +171,31 @@ def render(edl_path: Path, preview: bool = False, out_path: Path | None = None) 
     vlabel, alabel = _join(parts, len(clips), xfade, durations)
 
     out_cfg = edl.get("output") or {}
-    src_vol = out_cfg.get("source_volume", 1.0)
-    if src_vol != 1.0:  # 0 = 靜音原聲，環境雜音太吵時很常用
-        parts.append(f"{alabel}volume={src_vol}[asrc]")
-        alabel = "[asrc]"
-    # 原聲修補的出口，例如 "highpass=f=80,afftdn=nr=12,loudnorm=I=-20"。
+    # 先修補、再調音量。反過來的話 audio_filter 裡的 loudnorm 會把
+    # source_volume 正規化掉，那個旋鈕就等於沒作用。
     # ponytail: 直接吃 ffmpeg 濾鏡字串，不另外包一層參數；寫錯 ffmpeg 會報錯
     if af := out_cfg.get("audio_filter"):
         parts.append(f"{alabel}{af}[afx]")
         alabel = "[afx]"
+    src_vol = out_cfg.get("source_volume", 1.0)
+    if src_vol != 1.0:  # 0 = 靜音原聲，環境雜音太吵時很常用
+        parts.append(f"{alabel}volume={src_vol}[asrc]")
+        alabel = "[asrc]"
 
     cmd = ["ffmpeg", "-y", "-v", "error"]
     for s in srcs:
         cmd += ["-i", str(resolve(s))]
 
-    music = None if preview else music_settings(edl)
-    if music:
-        cmd += ["-stream_loop", "-1", "-i", str(resolve(music["file"]))]
-        alabel = _mix_music(parts, alabel, len(srcs), music, total)
+    extras = []
+    if not preview:   # 預覽只確認剪點，不花時間混音
+        for key, name in (("voice", "vo"), ("music", "bgm")):
+            if t := track_settings(edl, key):
+                if t.get("loop"):
+                    cmd += ["-stream_loop", "-1"]
+                cmd += ["-i", str(resolve(t["file"]))]
+                extras.append((len(srcs) + len(extras), t, name))
+    if extras:
+        alabel = _mix_tracks(parts, alabel, extras, total)
 
     out_dir = ROOT / "output"
     out_dir.mkdir(exist_ok=True)

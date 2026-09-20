@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from vidlens import auto, edl
+from vidlens import auto, edl, narrate
 from vidlens.render import _clip_offsets, write_srt
 from vidlens.silence import overlap
 from vidlens.transcribe import text_between
@@ -126,6 +126,44 @@ def test_highlights():
     assert e["clips"] == sorted(e["clips"], key=lambda c: c["start"])  # 照原片順序
     assert e["clips"][0]["start"] == 10.0                    # 密度最高的優先
     assert _errs(e, {DEMO: 40.0}) == [], _errs(e, {DEMO: 40.0})
+
+
+ASS_SAMPLE = r"""[Events]
+Dialogue: 0, 0:00:01.50, 0:00:06.20, Title, , 0, 0, 0, , {\fad(400,400)}捷運站　步行 9 分鐘\N{\fs34}全新整理
+Dialogue: 0, 0:01:07.00, 0:01:09.00, Room, , 0, 0, 0, , 衛浴
+"""
+
+
+def test_narrate_script():
+    with TemporaryDirectory() as d:
+        f = Path(d) / "captions.ass"
+        f.write_text(ASS_SAMPLE, encoding="utf-8")
+        cues = narrate.draft_from_ass(f)
+        assert [c[0] for c in cues] == [1.5, 67.0]            # 跨分鐘的時間碼要正確
+        assert cues[0][1] == "捷運站，步行，9，分鐘，全新整理"  # 標籤去掉、空白與換行變停頓
+
+        script = Path(d) / "narration.txt"
+        narrate.write_script(script, cues)
+        assert narrate.load_script(script) == cues            # 寫出去再讀回來要一致
+
+        script.write_text("# 註解\n\n00:03.5  你好\n", encoding="utf-8")
+        assert narrate.load_script(script) == [(3.5, "你好")]
+
+        script.write_text("亂寫的一行\n", encoding="utf-8")
+        try:
+            narrate.load_script(script)
+            raise AssertionError("格式錯誤應該要報錯")
+        except ValueError:
+            pass
+
+
+def test_tracks():
+    e = {"output": {"voice": "a.mp3", "music": {"file": "b.mp3", "volume": 0.3}}}
+    assert edl.track_settings(e, "voice") == {"volume": 1.0, "loop": False, "file": "a.mp3"}
+    m = edl.track_settings(e, "music")
+    assert m["volume"] == 0.3 and m["loop"] is True       # 音樂循環、旁白不循環
+    assert edl.track_settings({}, "voice") is None
+    assert edl.track_settings({"music": "c.mp3"}, "music")["file"] == "c.mp3"  # 頂層也認
 
 
 def test_helpers():

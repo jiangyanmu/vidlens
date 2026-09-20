@@ -43,16 +43,26 @@ def transition_seconds(edl: dict) -> float:
     return float(load_config()["render"].get("transition") or 0.0)
 
 
+def track_settings(edl: dict, key: str) -> dict | None:
+    """額外音軌設定（music 背景音樂 / voice 旁白）。
+
+    music 會循環鋪滿成品、音量偏低；voice 只播一次、音量為主。
+    寫成字串等同只給 file。
+    """
+    src = edl.get("output") or {}
+    t = src.get(key) if key in src else edl.get(key)   # 兩個位置都接受
+    if not t:
+        return None
+    if isinstance(t, str):
+        t = {"file": t}
+    if not t.get("file"):
+        return None
+    defaults = load_config().get(key, {}) if key == "music" else {"volume": 1.0}
+    return {**defaults, "loop": key == "music", **t}
+
+
 def music_settings(edl: dict) -> dict | None:
-    """背景音樂設定；EDL 的 music 欄位覆蓋 config 預設。"""
-    m = edl.get("music")
-    if not m:
-        return None
-    if isinstance(m, str):
-        m = {"file": m}
-    if not m.get("file"):
-        return None
-    return {**load_config().get("music", {}), **m}
+    return track_settings(edl, "music")
 
 
 def target_duration(edl: dict) -> float | None:
@@ -117,8 +127,10 @@ def validate(edl: dict, durations: dict[str, float] | None = None) -> list[str]:
                     f"{src} 片段重疊：[{a['start']}, {a['end']}) 與 [{b['start']}, {b['end']})"
                 )
 
-    if (music := music_settings(edl)) and not resolve(music["file"]).exists():
-        errors.append(f"找不到背景音樂：{music['file']}")
+    for key, label in (("music", "背景音樂"), ("voice", "旁白")):
+        t = track_settings(edl, key)
+        if t and not resolve(t["file"]).exists():
+            errors.append(f"找不到{label}：{t['file']}")
 
     subs = (edl.get("output") or {}).get("subtitles")
     if isinstance(subs, str) and not resolve(subs).exists():
