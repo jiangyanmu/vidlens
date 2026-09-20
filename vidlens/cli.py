@@ -157,6 +157,20 @@ def tighten(video: Path = typer.Argument(..., help="已分析過的影片")):
 
 
 @app.command()
+def voices(
+    text: str = typer.Option(None, "--text", help="試聽用的句子，預設是房屋物件範例"),
+    rate: str = typer.Option("+0%", "--rate", help="語速，如 +15%"),
+):
+    """把候選 TTS 聲線串成一個試聽檔，聽完再決定用哪個。"""
+    out = ROOT / "output" / "voice_demo.mp3"
+    out.parent.mkdir(exist_ok=True)
+    marks = narrate_mod.demo(out, text or narrate_mod.DEMO_TEXT, narrate_mod.DEMO_VOICES, rate)
+    for i, (voice, start, dur) in enumerate(marks, 1):
+        _echo(f"  {i}號  {tc(start)}  {voice}（{dur}s）")
+    _echo(f"完成 → {out.relative_to(ROOT)}")
+
+
+@app.command()
 def narrate(
     video: Path = typer.Argument(..., help="已分析過的影片"),
     voice: str = typer.Option(None, "--voice", help="TTS 語音，預設讀 config"),

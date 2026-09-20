@@ -82,6 +82,57 @@ def _duration(p: Path) -> float:
     ]).strip())
 
 
+# 挑過的候選：台灣腔優先，另放兩個中國腔供對照
+DEMO_VOICES = [
+    "zh-TW-HsiaoChenNeural",
+    "zh-TW-HsiaoYuNeural",
+    "zh-TW-YunJheNeural",
+    "zh-CN-XiaoxiaoNeural",
+    "zh-CN-YunyangNeural",
+]
+DEMO_TEXT = "近三重國小捷運站，步行只要九分鐘。權狀十點一五坪，主建八點一六坪。"
+
+
+def demo(out: Path, text: str, voices: list[str], rate: str = "+0%") -> list[tuple[str, float, float]]:
+    """把每個候選聲線串成一個試聽檔，回傳 [(voice, 起點, 長度)]。"""
+    tmp = out.parent / "_voice_demo"
+    tmp.mkdir(parents=True, exist_ok=True)
+    cues = [(0.0, f"{i}號。{text}") for i, _ in enumerate(voices, 1)]
+
+    files = asyncio.run(_synth_all_voices(cues, voices, rate, tmp))
+    durations = [_duration(f) for f in files]
+
+    cmd = ["ffmpeg", "-y", "-v", "error"]
+    for f in files:
+        cmd += ["-i", str(f)]
+    # 每段補 0.8 秒靜音當間隔，接起來才聽得出來換人
+    chains = [f"[{i}:a]aresample=44100,apad=pad_dur=0.8[p{i}]" for i in range(len(files))]
+    chains.append("".join(f"[p{i}]" for i in range(len(files)))
+                  + f"concat=n={len(files)}:v=0:a=1[out]")
+    cmd += ["-filter_complex", ";".join(chains), "-map", "[out]",
+            "-c:a", "libmp3lame", "-b:a", "192k", str(out)]
+    run(cmd)
+
+    marks, t = [], 0.0
+    for v, d in zip(voices, durations):
+        marks.append((v, round(t, 1), round(d, 1)))
+        t += d + 0.8
+    return marks
+
+
+async def _synth_all_voices(cues, voices: list[str], rate: str, out_dir: Path) -> list[Path]:
+    import edge_tts
+
+    async def one(i: int, text: str, voice: str) -> Path:
+        p = out_dir / f"demo_{i:02d}.mp3"
+        await edge_tts.Communicate(text, voice, rate=rate).save(str(p))
+        return p
+
+    return await asyncio.gather(
+        *(one(i, t, v) for i, ((_, t), v) in enumerate(zip(cues, voices), 1))
+    )
+
+
 def build(ws: Path, total: float, voice: str | None = None, rate: str | None = None,
           force: bool = False) -> tuple[Path, list[str]]:
     """合成旁白音軌，回傳 (音檔路徑, 時間超出下一句的警告清單)。"""
