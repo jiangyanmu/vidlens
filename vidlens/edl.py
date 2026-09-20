@@ -120,6 +120,10 @@ def validate(edl: dict, durations: dict[str, float] | None = None) -> list[str]:
     if (music := music_settings(edl)) and not resolve(music["file"]).exists():
         errors.append(f"找不到背景音樂：{music['file']}")
 
+    subs = (edl.get("output") or {}).get("subtitles")
+    if isinstance(subs, str) and not resolve(subs).exists():
+        errors.append(f"找不到字幕檔：{subs}")
+
     # 片段時間碼本身有錯的話，總長對不上是必然的，不用再報一次
     if (target := target_duration(edl)) and not timing:
         total = total_duration(edl)

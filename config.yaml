@@ -16,6 +16,7 @@ proxy:
 scenes:
   threshold: 27.0       # ContentDetector 靈敏度，越小越敏感
   min_scene_len: 15     # 最短場景（frames）
+  max_scene_len: 10     # 超過此秒數的場景再等分切開，單一長鏡頭才不會只有一格縮圖
 
 silence:
   noise_db: -35

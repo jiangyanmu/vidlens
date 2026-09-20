@@ -39,7 +39,10 @@ def build_index(
         text = text_between(segs, sc["start"], sc["end"]).replace("|", "｜")
         excerpt = (text[:_EXCERPT] + "…") if len(text) > _EXCERPT else (text or "（無語音）")
         sil = overlap(silence, sc["start"], sc["end"])
-        note = f"靜音 {sil}s" if sil >= 1.0 else ""
+        notes = [] if sc.get("cut", True) else ["同鏡頭續"]
+        if sil >= 1.0:
+            notes.append(f"靜音 {sil}s")
+        note = "、".join(notes)
         L.append(f"| {sc['id']} | {tc(sc['start'])} | {tc(sc['end'])} | {excerpt} | {note} |")
 
     L += ["", "## 完整逐字稿", ""]

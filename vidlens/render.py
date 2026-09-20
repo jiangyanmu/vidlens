@@ -159,6 +159,12 @@ def render(edl_path: Path, preview: bool = False, out_path: Path | None = None) 
     parts = _clip_chains(edl, index_of, w, h, fps)
     vlabel, alabel = _join(parts, len(clips), xfade, durations)
 
+    out_cfg = edl.get("output") or {}
+    src_vol = out_cfg.get("source_volume", 1.0)
+    if src_vol != 1.0:  # 0 = 靜音原聲，環境雜音太吵時很常用
+        parts.append(f"{alabel}volume={src_vol}[asrc]")
+        alabel = "[asrc]"
+
     cmd = ["ffmpeg", "-y", "-v", "error"]
     for s in srcs:
         cmd += ["-i", str(resolve(s))]
@@ -175,8 +181,12 @@ def render(edl_path: Path, preview: bool = False, out_path: Path | None = None) 
         out_path = out_dir / f"{stem}_{edl_path.stem}{'_preview' if preview else ''}.mp4"
 
     srt = write_srt(out_path.with_suffix(".srt"), edl, _segments_by_source(srcs))
-    if (edl.get("output") or {}).get("subtitles") and not preview:
-        escaped = str(srt).replace("\\", "/").replace(":", r"\:")
+    if (subs := out_cfg.get("subtitles")) and not preview:
+        # subtitles: true = 燒自動產生的逐字稿；給字串 = 燒那個字幕／字卡檔（.srt/.ass）
+        path = srt if subs is True else resolve(subs)
+        if not path.exists():
+            raise FileNotFoundError(f"找不到字幕檔：{path}")
+        escaped = str(path).replace("\\", "/").replace(":", r"\:")
         parts.append(f"{vlabel}subtitles='{escaped}'[vsub]")
         vlabel = "[vsub]"
 

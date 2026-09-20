@@ -23,13 +23,33 @@ def detect_scenes(ws: Path, duration: float, force: bool = False) -> list[dict]:
         # 沒偵測到切點（單鏡頭影片）就當成一整段
         pairs = [(s.get_seconds(), e.get_seconds()) for s, e in found] or [(0.0, duration)]
         scenes = [
-            {"id": i, "start": round(s, 2), "end": round(e, 2), "duration": round(e - s, 2)}
-            for i, (s, e) in enumerate(pairs, 1)
+            {
+                "id": i,
+                "start": round(s, 2),
+                "end": round(e, 2),
+                "duration": round(e - s, 2),
+                "cut": cut,
+            }
+            for i, (s, e, cut) in enumerate(_split_long(pairs, cfg.get("max_scene_len")), 1)
         ]
         write_json(out, scenes)
 
     _extract_frames(ws, scenes, frames_dir, force)
     return scenes
+
+
+def _split_long(pairs: list[tuple[float, float]], max_len: float | None):
+    """把過長的場景等分切開。
+
+    連續運鏡的影片（房屋巡禮、開箱）常常整支只有一個場景，
+    只取一格代表畫面等於什麼都看不到。切開後 cut=False 表示
+    那個邊界不是真的鏡頭切換，剪在那裡會是跳接。
+    """
+    for start, end in pairs:
+        n = 1 if not max_len else max(1, -(-(end - start) // max_len))
+        step = (end - start) / n
+        for k in range(int(n)):
+            yield start + k * step, start + (k + 1) * step, k == 0
 
 
 def _extract_frames(ws: Path, scenes: list[dict], frames_dir: Path, force: bool) -> None:
