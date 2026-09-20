@@ -65,7 +65,16 @@ uv run vidlens narrate input/demo.mp4 --force     # 改完 narration.txt 後重�
 
 沒有對白的影片（空間巡禮、開箱）要的是**字卡**不是逐句字幕，用 `.ass` 才能控位置與淡入；`.srt` 只能給置底白字。搭配 `narrate` 就能把字卡念成旁白。
 
-**字卡樣式不要用 `BorderStyle=3`（色塊）。** ASS 的色塊是逐行畫的，用 `\N` 換行且兩行寬度不同時會疊成階梯狀，半透明的話重疊處還會變更深。一律用 `BorderStyle=1`（描邊＋陰影），深淺背景都讀得到。
+**字卡樣式不要用 `BorderStyle=3`（色塊）。** ASS 的色塊是逐行畫的，用 `\N` 換行且兩行寬度不同時會疊成階梯狀，半透明的話重疊處還會變更深。改用底部漸層壓暗（多層遞減透明度的矩形，邊界要整數精準接合）＋ Noto Sans TC 的字重對比。
+
+**`Style:` 行的欄位順序很容易數錯**，寫完一定要驗：
+
+```
+Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Italic,
+BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+```
+
+共 16 欄。少一欄就會整排位移，把 `MarginL=64` 餵進 `Outline`，畫面上會冒出巨大黑團塊、文字也跑掉。檢查 `Outline`/`Shadow` 該是個位數、`Alignment` 該是 1-9。
 
 `workspace/<影片名>/` 底下只有 `captions.ass`、`narration.txt`、`edl/` 進版控（這些是手寫的），其餘分析結果都可以重跑。
 
