@@ -52,3 +52,21 @@ uv run vidlens highlights input/demo.mp4 -d 60    # 挑 60 秒精華候選
 ## 參數
 
 `config.yaml`：Whisper 模型與裝置、縮圖大小、靜音門檻、背景音樂預設、`auto`（口頭禪清單、padding、精華候選長度上下限）。
+
+## Commit 規範
+
+使用 Conventional Commits，subject 用英文，body 用英文條列說明「為什麼這樣改」而非「改了哪些檔案」。
+
+```
+<type>: <祈使句、小寫開頭、不加句號>
+
+- 條列重點
+- 條列重點
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+```
+
+常用 type：`feat`（新功能）、`fix`（修 bug）、`refactor`（不改行為的重構）、`docs`、`test`、`chore`。
+
+- 只有使用者明確要求時才 commit 或 push。
+- 不要 `--no-verify`，也不要略過簽章。
