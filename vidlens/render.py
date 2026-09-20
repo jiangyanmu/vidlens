@@ -164,6 +164,11 @@ def render(edl_path: Path, preview: bool = False, out_path: Path | None = None) 
     if src_vol != 1.0:  # 0 = 靜音原聲，環境雜音太吵時很常用
         parts.append(f"{alabel}volume={src_vol}[asrc]")
         alabel = "[asrc]"
+    # 原聲修補的出口，例如 "highpass=f=80,afftdn=nr=12,loudnorm=I=-20"。
+    # ponytail: 直接吃 ffmpeg 濾鏡字串，不另外包一層參數；寫錯 ffmpeg 會報錯
+    if af := out_cfg.get("audio_filter"):
+        parts.append(f"{alabel}{af}[afx]")
+        alabel = "[afx]"
 
     cmd = ["ffmpeg", "-y", "-v", "error"]
     for s in srcs:
