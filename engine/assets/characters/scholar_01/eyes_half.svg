@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="-250 -880 600 900" stroke-linecap="round" stroke-linejoin="round">
+<clipPath id="e43"><path d="M -7,-737 C -3,-739.6 8.0,-740.6 17,-736 C 9.0,-733.388 -2,-734.388 -7,-737 Z"/></clipPath><path d="M -7,-737 C -3,-739.6 8.0,-740.6 17,-736 C 9.0,-733.388 -2,-734.388 -7,-737 Z" fill="#fbf7f2"/><g clip-path="url(#e43)"><ellipse cx="7" cy="-737" rx="5.6" ry="6.2" fill="#4a3128"/><ellipse cx="7" cy="-737" rx="2.8" ry="3.2" fill="#17101a"/><path d="M -7,-742.6 L 17,-742.6 L 17,-737.17 L -7,-737.17 Z" fill="#6b5560" opacity="0.35"/><circle cx="8.6" cy="-739" r="1.5" fill="#fff"/></g>
+<path d="M -9,-738 C -3,-740.6 8.0,-741.6 18,-736" fill="none" stroke="#2a2330" stroke-width="3"/>
+<path d="M -1,-734.388 C 5.0,-733.388 9.0,-734.388 14,-736.388" fill="none" stroke="#8a5546" stroke-width="1.2"/>
+<clipPath id="e81"><path d="M 31,-737 C 35,-739.4 41.0,-740.4 45,-736 C 42.0,-733.512 36,-734.512 31,-737 Z"/></clipPath><path d="M 31,-737 C 35,-739.4 41.0,-740.4 45,-736 C 42.0,-733.512 36,-734.512 31,-737 Z" fill="#fbf7f2"/><g clip-path="url(#e81)"><ellipse cx="38.5" cy="-737" rx="4" ry="6.2" fill="#4a3128"/><ellipse cx="38.5" cy="-737" rx="2.0" ry="3.2" fill="#17101a"/><path d="M 31,-742.4 L 45,-742.4 L 45,-737.08 L 31,-737.08 Z" fill="#6b5560" opacity="0.35"/><circle cx="40.1" cy="-739" r="1.5" fill="#fff"/></g>
+<path d="M 29,-738 C 35,-740.4 41.0,-741.4 46,-736" fill="none" stroke="#2a2330" stroke-width="3"/>
+<path d="M 37,-734.512 C 38.0,-733.512 42.0,-734.512 42,-736.512" fill="none" stroke="#8a5546" stroke-width="1.2"/>
+</svg>

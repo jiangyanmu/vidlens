@@ -1,0 +1,35 @@
+{
+  "id": "adult_v1",
+  "version": 1,
+  "views": ["three_quarter"],
+  "note": "座標為人物空間：原點是雙腳中點，向下為正。人物面向畫面右方，_r 是靠近鏡頭的右手右腳。父骨骼必須排在子骨骼之前。",
+  "bones": {
+    "root":        {"parent": null,          "at": [0, 0]},
+    "hips":        {"parent": "root",        "at": [0, -440]},
+    "torso":       {"parent": "hips",        "at": [0, -475]},
+    "head":        {"parent": "torso",       "at": [-2, -668]},
+    "hair_back":   {"parent": "head",        "at": [-24, -770]},
+    "upper_arm_r": {"parent": "torso",       "at": [-50, -618]},
+    "forearm_r":   {"parent": "upper_arm_r", "at": [-58, -503]},
+    "hand_r":      {"parent": "forearm_r",   "at": [-58, -402]},
+    "upper_arm_l": {"parent": "torso",       "at": [44, -618]},
+    "forearm_l":   {"parent": "upper_arm_l", "at": [52, -505]},
+    "hand_l":      {"parent": "forearm_l",   "at": [54, -406]},
+    "thigh_r":     {"parent": "hips",        "at": [-20, -420]},
+    "shin_r":      {"parent": "thigh_r",     "at": [-24, -225]},
+    "foot_r":      {"parent": "shin_r",      "at": [-26, -42]},
+    "thigh_l":     {"parent": "hips",        "at": [20, -420]},
+    "shin_l":      {"parent": "thigh_l",     "at": [24, -228]},
+    "foot_l":      {"parent": "shin_l",      "at": [26, -48]},
+    "skirt_back":  {"parent": "hips",        "at": [-10, -470]},
+    "skirt_front": {"parent": "hips",        "at": [6, -470]}
+  },
+  "markers": {
+    "palm_r": {"bone": "hand_r", "at": [-57, -378]},
+    "palm_l": {"bone": "hand_l", "at": [56, -382]},
+    "sole_r": {"bone": "foot_r", "at": [-22, 0]},
+    "sole_l": {"bone": "foot_l", "at": [30, -6]},
+    "eye":    {"bone": "head",   "at": [18, -738]},
+    "hit":    {"bone": "torso",  "at": [10, -580]}
+  }
+}

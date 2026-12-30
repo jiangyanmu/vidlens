@@ -1,5 +1,10 @@
 # vidlens
 
+這個 repo 有兩套互相獨立的工具：
+
+- **vidlens**（`vidlens/`）：分析與剪輯既有影片，說明如下。
+- **動態漫畫**（`tools/`、`engine/`、`episodes/`）：用 JSON 控制骨架人物，從零產生動畫，見[文末](#動態漫畫)。
+
 把影片「翻譯」成文字與少量縮圖，讓 Claude 讀索引而不是讀影片；再由 Claude 產生剪輯清單（EDL），人工確認後自動輸出成品。
 
 ## 前置需求
@@ -74,3 +79,26 @@ EDL 格式與工作規則見 [CLAUDE.md](CLAUDE.md)；參數（Whisper 模型、
 ```bash
 uv run python test_vidlens.py
 ```
+
+## 動態漫畫
+
+規格見 [plan.md](plan.md)，目前進度見 [PROGRESS.md](PROGRESS.md)。只用 Python 3.11+ 標準庫，不需要 `uv sync`。
+
+需要 FFmpeg（含 libx264）和 [Godot 4.8 標準版](https://godotengine.org/download/)。Godot 依序從環境變數 `GODOT_BIN`、PATH、`.tools/godot/*console.exe` 尋找；最簡單的做法是把官方 zip 解壓到 `.tools/godot/`。
+
+```bash
+python -m tools.cli doctor
+python -m unittest discover -s tests
+python -m tools.cli validate episodes/smoke.json
+python -m tools.cli render episodes/smoke.json --out output/smoke.mp4
+python -m tools.cli verify output/smoke.mp4 --spec episodes/smoke.json --sample 0,35,45,89
+```
+
+- `render --frame-numbers` 會疊上幀號，用來檢查首尾有沒有偏移。
+- 渲染時會短暫跳出 Godot 視窗，不要關掉它。
+- 紀錄與耗時在 `build/<id>/`，接觸表在 `build/<影片名>_sheet.png`。
+
+### 換圖
+
+人物分件在 `engine/assets/characters/<id>/`，一個部件一個 SVG 或 PNG。`manifest.json` 的 `parts` 由後往前排列圖層。
+所有分件共用同一張畫布（`canvas`：左上角 x、y、寬、高，原點是雙腳中點），照原位置畫就會自動對齊骨架，不必填樞紐點。PNG 請以畫布的 1 倍尺寸輸出。

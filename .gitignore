@@ -24,3 +24,8 @@ output/*
 
 # 對話中貼上的截圖會落在專案根目錄
 image.png
+
+# 動態漫畫：Godot 本體、引擎快取、暫存鏡頭
+.tools/
+engine/.godot/
+build/

@@ -1,0 +1,5 @@
+{
+  "id": "blink", "version": 1, "layer": "face", "rigs": ["adult_v1"], "views": ["three_quarter"],
+  "loop": false, "length": 6,
+  "swap": {"eyes": [[0, "half"], [1, "closed"], [4, "half"]]}
+}

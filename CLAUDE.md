@@ -1,4 +1,16 @@
-# vidlens 工作規則
+# 工作規則
+
+這個 repo 有兩套獨立工具。做動態漫畫（`tools/`、`engine/`、`episodes/`、`tests/`）時看下一節；其餘章節只適用於 vidlens 影片剪輯。回覆使用繁體中文與 Commit 規範兩邊都適用。
+
+## 動態漫畫
+
+- 先讀 `PROGRESS.md`，從第一個未通過的驗收項目繼續；規格在 `plan.md`。每完成一階段就更新 `PROGRESS.md`。
+- `tools/` 只用標準庫，不 import `vidlens`。
+- 改動後跑 `python -m unittest discover -s tests`，並實際看 `verify` 產生的接觸表。
+- 動作只寫在 `engine/assets/actions/*.json`，不為個別人物寫程式或複製動作。
+- `engine/assets/` 有 `.gdignore`：素材在執行期直接讀檔，不經 Godot 匯入。
+
+## vidlens 影片剪輯
 
 - 分析影片前，先確認 `workspace/<影片名>/video_index.md` 是否存在；不存在就執行 `uv run vidlens analyze <影片路徑>`。
 - 只讀 `video_index.md` 理解內容。只有在逐字稿無法判斷畫面時，才開啟特定縮圖牆（`workspace/<影片名>/sheets/sheet_NN.jpg`），且一次最多一張。

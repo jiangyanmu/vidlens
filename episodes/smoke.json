@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "smoke",
+  "seed": 42,
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "actors": {
+    "a": {"skin": "scholar_01", "rig": "adult_v1", "view": "three_quarter", "facing": "right"}
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "frames": 90,
+      "background": "courtyard_01",
+      "camera": {"center": [960, 540], "zoom": 1.0},
+      "positions": {"a": [850, 950]},
+      "tracks": [
+        {"actor": "a", "layer": "body", "clip": "idle", "start": 0, "end": 90},
+        {"actor": "a", "layer": "arm", "clip": "raise_hand", "start": 15, "end": 75},
+        {"actor": "a", "layer": "face", "clip": "blink", "start": 34, "end": 40}
+      ]
+    }
+  ]
+}

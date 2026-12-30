@@ -1,169 +1,180 @@
-# vidlens — 用 Claude Code 分析並剪輯影片
+# 國漫動態漫畫製作系統｜免費本機版開發計畫
 
-> 先把影片「翻譯」成文字與少量縮圖，讓 Claude 讀索引而不是讀影片；再由 Claude 產生剪輯清單，人工確認後自動輸出成品。
+**第一個目標**　用同一套骨架和動作，讓兩名長相與衣著不同的原創成年劍客演出。用一份 JSON 控制鏡頭、動作和特效，輸出 30 秒無聲 MP4。再改設定重做兩版，記錄需要多少人工修正。
 
----
+**給 Claude Code／Codex 的第一個任務**　先讀取現有專案規範與檔案。從 M0 做到 M1，交付可播放的 3 秒運動測試片、執行指令及測試紀錄。確認人物真的有局部動作，再擴展到 M2。素材尚未到位時，先用程式繪製的分件人物測試，並明確標記為工程樣片。不要因缺少精稿而停下可獨立開發的工作。
 
-## 1. 目標
+## 1. 範圍與製作策略
 
-- 讓不熟悉剪輯的使用者，只要用口語描述需求（例如「剪成 60 秒精華」），就能得到成品影片。
-- 將影片理解的 token 成本與時間降到最低：Claude 只讀 `video_index.md`，不直接處理原始影片。
-- 每次剪輯都有可審核、可重現的剪輯清單（EDL），改需求時只改清單、不重新分析。
+- 美術參考《我有百萬技能點》一類中韓彩色動態漫。採成熟五官、正常成人比例、清楚輪廓與分區陰影。角色、服裝、場景及分鏡皆原創，不擷取參考作品。
+- 觀眾應能在靜音時看懂誰出招、誰受擊、人物面向與動作先後。人物需要眨眼、改變表情、抬手及揮劍。推鏡、震動不能取代人物表演。
+- 第一版只處理視覺演出。暫緩小說解析、劇本、配音、音樂、字幕、發片、雲端、AI 影片模型及單張原畫自動拆解。
+- 使用既有電腦，新增軟體授權與外部 API 預算均為 NT$0。無需金鑰、付費素材、Spine 或其 Runtime。另記工時、電力、硬碟及既有開發工具成本。
+- 先做 16:9 橫版。構圖資料保留主體和安全區，以便後續為 9:16 另排鏡頭。
 
-## 2. 核心原則
+## 2. 技術選擇
 
-1. **分析一次，重複使用**：每支影片只做一次前處理，結果快取在 `workspace/<影片名>/`。
-2. **文字優先**：逐字稿 > 場景時間點 > 縮圖。能用文字判斷的，就不看圖。
-3. **圖片要少、要小**：只取場景代表畫面，縮到寬 480px，並拼成縮圖牆。
-4. **人審核再輸出**：Claude 只產出 EDL，使用者確認後才渲染。
-5. **原始檔唯讀**：永遠不修改 `input/` 內的影片。
+| 工具 | 第一版責任 | 實作界線 |
+|---|---|---|
+| Godot 4.x 標準版、GDScript | 骨骼、場景、動畫、攝影機、離線渲染 | 先以 4.8 stable 為測試基準。記錄實際版本及渲染驅動 |
+| Python 3.11+ 標準庫 | CLI、JSON 驗證、呼叫外部程式、快取、報告 | 使用 pathlib、subprocess、hashlib、unittest。Windows 路徑允許空格及中文 |
+| FFmpeg、ffprobe | 編碼、串接、檢驗成片 | 先確認本機有 libx264。缺少時提供診斷，保留中間檔 |
+| Krita 官網版 | 原畫分層、遮擋補圖及透明 PNG | 可選用。命令列渲染不依賴開啟畫圖軟體 |
+| JSON、Git | 鏡頭、動作、素材清單及版本管理 | 初期採檔案索引。素材查詢或多人排程需要時再加 SQLite |
 
-## 3. 技術選型
+先在本機圖形桌面執行。Godot 的無畫面模式用於資料測試與匯入。正式錄影使用有繪圖能力的驅動，Linux 無桌面環境需另配可渲染的顯示環境並驗證輸出。不能把程序成功退出當成錄影成功。
 
-| 用途 | 工具 |
+## 3. 專案目錄與責任
+
+| 路徑 | 內容 |
 |---|---|
-| 影片資訊、切割、合併、輸出 | FFmpeg / ffprobe |
-| 語音轉文字 | faster-whisper（本機，支援中文） |
-| 場景偵測 | PySceneDetect |
-| 縮圖牆與時間標註 | Pillow |
-| 靜音偵測 | FFmpeg `silencedetect` |
-| CLI | Python 3.10+，`typer` |
-| 設定檔 | `config.yaml` |
+| README.md、PROGRESS.md | 安裝、重跑方式、已驗證結果、下一步與未解問題 |
+| tools/ | Python 套件，含 cli.py、validate.py、render.py、quality.py、cache.py |
+| engine/project.godot | Godot 專案入口，指定 Main.tscn 為主場景 |
+| engine/scenes/、engine/scripts/ | Main、Actor、Stage、CameraRig、Effects 及逐幀執行器 |
+| engine/assets/ | characters、rigs、actions、backgrounds、props、effects 及各自的 manifest.json |
+| art_source/ | 可編輯分層原稿、設計規格、素材來源和授權紀錄 |
+| episodes/ | smoke.json、demo_a.json、demo_b.json、demo_c.json |
+| tests/ | 正反例、資料驗證、幀數及成片檢驗測試 |
+| build/、output/ | 暫存鏡頭、MP4、日誌、抽幀及測速報告 |
 
-## 4. 專案結構
+提交原始碼、設定、必要素材及授權證明。忽略 engine/.godot/、build/、output/、虛擬環境和金鑰。素材若不允許再散布，保留在私有位置，提供匯入方法及可散布的測試替身。
 
-```
-vidlens/
-├── CLAUDE.md              # 給 Claude Code 的固定工作規則
-├── plan.md                # 本文件
-├── config.yaml            # 參數（Whisper 模型、縮圖大小、靜音門檻等）
-├── requirements.txt
-├── input/                 # 放原始影片（唯讀）
-├── workspace/
-│   └── <video_name>/
-│       ├── meta.json          # ffprobe 結果
-│       ├── proxy.mp4          # 低解析度代理檔（加速處理）
-│       ├── transcript.srt     # 帶時間碼逐字稿
-│       ├── transcript.json    # 逐字稿結構化版本
-│       ├── scenes.json        # 場景起訖時間
-│       ├── silence.json       # 靜音段
-│       ├── sheets/            # 縮圖牆（每張 4x4）
-│       ├── video_index.md     # ★ Claude 唯一需要讀的檔案
-│       └── edl/               # 剪輯清單，如 v1.json、v2.json
-├── output/                # 成品影片
-└── vidlens/
-    ├── cli.py
-    ├── probe.py
-    ├── proxy.py
-    ├── transcribe.py
-    ├── scenes.py
-    ├── silence.py
-    ├── sheets.py
-    ├── index_builder.py
-    ├── edl.py             # EDL 格式定義與驗證
-    └── render.py
+## 4. 第一個可執行版本
+
+以下為待實作的 CLI 契約。從專案根目錄執行，Windows 可用 py -3 取代 python。
+
+```bash
+python -m tools.cli doctor
+python -m unittest discover -s tests
+python -m tools.cli validate episodes/smoke.json
+python -m tools.cli render episodes/smoke.json --out output/smoke.mp4
+python -m tools.cli verify output/smoke.mp4 --spec episodes/smoke.json
 ```
 
-## 5. 處理流程
+`doctor` 依序查環境變數 GODOT_BIN、FFMPEG_BIN、FFPROBE_BIN 和 PATH，顯示版本、編碼器、磁碟空間與可用驅動。允許有資料測試能力但沒有繪圖設備的環境只執行資料測試，報告列出跳過項目。渲染失敗回傳非零狀態。
 
-### 階段 A：分析（每支影片一次）
-
-1. **probe**：用 ffprobe 取得長度、解析度、fps、音軌資訊 → `meta.json`
-2. **proxy**：轉出 480p 低碼率代理檔，後續分析都用它，加快速度。
-3. **transcribe**：faster-whisper 產生 `transcript.srt` 與 `transcript.json`（含每句起訖時間）。
-4. **scenes**：PySceneDetect `ContentDetector` 偵測換鏡頭 → `scenes.json`；每個場景取中間一格為代表畫面。
-5. **silence**：`ffmpeg -i proxy.mp4 -af silencedetect=noise=-35dB:d=0.8 -f null -` 解析輸出 → `silence.json`
-6. **sheets**：代表畫面縮到寬 480px，每 16 張拼成一張 4x4 縮圖牆，每格左上角標註時間碼與場景編號。
-7. **index**：彙整成 `video_index.md`（格式見第 6 節）。
-
-### 階段 B：規劃剪輯（可重複多次）
-
-1. 使用者用口語描述需求。
-2. Claude 讀 `video_index.md`，必要時才看指定的縮圖牆。
-3. Claude 產出 `edl/vN.json`，並用白話列出每段保留內容與理由。
-4. 使用者確認或提出修改，Claude 更新為新版本（不覆蓋舊版）。
-
-### 階段 C：輸出
-
-1. `render.py` 依 EDL 從**原始檔**切出片段（重新編碼以確保切點準確，而非 `-c copy`）。
-2. 合併片段、套用轉場與字幕（選用）。
-3. 輸出至 `output/<影片名>_<edl版本>.mp4`，並產生對應的 `.srt` 字幕。
-
-## 6. `video_index.md` 格式
-
-```markdown
-# <影片名>
-- 長度：00:12:34 ｜ 解析度：1920x1080 ｜ fps：30
-- 場景數：42 ｜ 靜音段總長：01:05
-- 縮圖牆：sheets/sheet_01.jpg（場景 1–16）、sheet_02.jpg（17–32）…
-
-## 場景與逐字稿
-| # | 起 | 迄 | 逐字稿摘錄 | 備註 |
-|---|---|---|---|---|
-| 1 | 00:00.0 | 00:08.4 | 大家好，今天要介紹… | |
-| 2 | 00:08.4 | 00:15.2 | （無語音） | 靜音 6.1s |
-
-## 完整逐字稿
-[00:00.0 → 00:03.2] 大家好，今天要介紹…
-```
-
-## 7. EDL 格式（`edl/vN.json`）
+### 最小輸入 episodes/smoke.json
 
 ```json
 {
-  "source": "input/demo.mp4",
-  "version": 1,
-  "goal": "剪成 60 秒精華，保留產品介紹與價格",
-  "output": { "resolution": "1080x1920", "fps": 30, "subtitles": true },
-  "clips": [
-    { "start": 12.4, "end": 25.0, "reason": "開場介紹產品" },
-    { "start": 180.2, "end": 196.8, "reason": "說明價格" }
-  ],
-  "transitions": "crossfade_0.3s"
+  "schema_version": 1,
+  "id": "smoke",
+  "seed": 42,
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "actors": {
+    "a": {"skin": "scholar_01", "rig": "adult_v1", "view": "three_quarter", "facing": "right"}
+  },
+  "shots": [
+    {
+      "id": "s01",
+      "frames": 90,
+      "background": "courtyard_01",
+      "camera": {"center": [960, 540], "zoom": 1.0},
+      "positions": {"a": [850, 950]},
+      "tracks": [
+        {"actor": "a", "layer": "body", "clip": "idle", "start": 0, "end": 90},
+        {"actor": "a", "layer": "arm", "clip": "raise_hand", "start": 15, "end": 75},
+        {"actor": "a", "layer": "face", "clip": "blink", "start": 34, "end": 40}
+      ]
+    }
+  ]
 }
 ```
 
-驗證規則：`start < end`、不超過影片長度、片段不重疊、總長符合需求（允許 ±5%）。
+- 統一設計空間 1920 × 1080，左上為原點，向右及向下為正，人物以雙腳中點定位。輸出解析度只改縮放，不改走位。鏡頭中心使用世界座標。
+- 一律使用鏡頭內整數幀，起點包含、終點不含。鏡頭按陣列順序相接。總幀數為各鏡頭 frames 的總和。場景的初始姿勢、朝向、武器、表情均可由預設值或覆寫欄位重建。
+- body 控制基礎姿勢，arm 覆蓋指定手臂，face 控制眉眼嘴。同層同部位重疊預設拒絕。抬手動作包含回落，結尾接回待機。
+- 驗證未知欄位、重複 ID、缺檔、骨架或視角不相容、無效區間、缺少定位點及動作衝突。錯誤需列出鏡頭、人物、欄位、原因。僅接受白名單資源 ID，禁止任意腳本、外部命令及越界路徑。
+- 下一階段加入鏡頭關鍵幀、位置曲線與事件。每個事件指定 frame、type、source、anchor、target 或 effect。先定義 hit、attach、detach、shake 四類，未支援值直接回報。
 
-## 8. CLI 設計
+## 5. 角色與動畫製作規格
+
+### 建立一次、重複使用
+
+1. 先手工建立一套 adult_v1，從斜側面開始。用 Godot Skeleton2D、Bone2D 控制關節，硬質分件掛在對應骨節，長袖與髮束才使用 Polygon2D 網格和權重。先驗證肩、肘、腕彎曲後沒有露底。
+2. 分開後髮、前髮、頭、眉眼嘴、軀幹、上下臂、手掌、腰帶、袍襬、上下腿、鞋、劍柄、劍身及劍鞘。關節處畫出被遮住的部分，準備握拳、張手和持劍手型。
+3. 人物清單記錄 id、版本、相容骨架、角度、圖層順序、透明貼圖、樞紐點、骨骼名稱、可換部件、素材作者、來源及商用授權證明。輸出同尺寸透明 PNG 或記錄裁切偏移。缺乏授權證明的外部素材不得進入發行版。
+4. 使用相同骨骼路徑組裝第二人。先改臉型、髮型和服裝輪廓，之後再測不同身高。不可複製整套動作到第二個角色或逐人硬寫程式。
+5. 正面、斜側面、側面分別準備圖層與對齊點。初期在切鏡時換角度。帶劍鞘、單側配飾的造型須驗證左右手，禁止無條件鏡像。動作只宣告已測過的視角。
+6. 手掌、劍柄、劍尖、劍鞘、腳底、眼睛、受擊點設 Marker2D。拔劍時按事件將武器從劍鞘移至手掌，維持世界姿勢，再校正握點。改變遮擋順序時逐幀看手腕、袖口和劍身。
+
+### 動作與節奏
+
+- 第一版八個身體動作為待機、行走、抬手、拔劍、持劍待機、揮劍、受擊、收劍。五種表情為平靜、警覺、冷笑、震驚、憤怒。眨眼獨立控制。
+- 用 AnimationPlayer 存片段。動作清單記錄起訖姿勢、相容視角、部位、循環方式、位移、握點與命中幀。先用固定過渡或切鏡處理，再依需要引入 AnimationTree、IK 或物理模擬。
+- 位置由場景時間軸統一控制，走路片段只做踏步，依步幅配速度。用同一命中事件觸發劍氣、受擊與震動。特效關閉時仍需看懂出招。
+- 先使用可重現的髮尾和袍襬關鍵幀。每個鏡頭重設初始狀態和亂數種子。加入物理後需保存起始狀態或固定預跑並裁除預跑幀。
+
+## 6. 開發里程碑
+
+| 階段 | 實作工作 | 通過條件 |
+|---|---|---|
+| M0 環境 | 建目錄、doctor、JSON 驗證、測試資料 | 正例成功，缺圖、錯骨架、時間越界與軌道衝突均能在渲染前拒絕 |
+| M1 最小影片 | 斜側面單人抬手和眨眼，鏡頭固定，輸出 3 秒 | 1280 × 720、90 幀可解碼。抽查第 0、35、45、89 幀，眼睛及手臂可獨立移動 |
+| M2 美術與重用 | 做一名精稿人物及第二套外觀，新增側面行走和揮劍 | 同一動作能驅動兩人。並排輸出角色圖及抬手短片，標記穿模和修正工時 |
+| M3 完整樣片 | 補正面、八動作、五表情、三特效及雙人鏡頭 | 依下表生成 A 版，1920 × 1080、30 fps、900 幀、無聲 MP4 |
+| M4 批量測試 | 生成 B、C 版，支援鏡頭快取、失敗重跑與報表 | 三版均通過驗證。只改一鏡時，未受影響的鏡頭不重算 |
+
+每完成一階段，在 PROGRESS.md 寫入已完成項目、實際執行命令、產物路徑、耗時、失敗原因和下一步。新對話先讀該檔，從第一個未通過的驗收項目繼續。
+
+### A 版測試分鏡
+
+| 鏡頭 | 秒數 | 幀數 | 演出與重點 |
+|---|---:|---:|---|
+| s01 | 0–4 | 120 | 廣場全景，兩人待機，髮尾和衣襬微動 |
+| s02 | 4–8 | 120 | 側面跟拍，A 走近 B，檢查腳底滑動 |
+| s03 | 8–12 | 120 | 雙人中景，A 抬手，B 對視，檢查視線 |
+| s04 | 12–16 | 120 | A 正面特寫，眉眼與嘴角變化，緩慢推近 |
+| s05 | 16–20 | 120 | 手部特寫，握柄拔劍，確認衣袖層次 |
+| s06 | 20–24 | 120 | 斜側面揮劍，劍光、劍氣，最後一幀前命中 |
+| s07 | 24–27 | 90 | B 延續命中狀態後退，揚塵與短震動，避免重複受擊 |
+| s08 | 27–30 | 90 | A 收劍，拉遠，檢查劍鞘及最終站位 |
+
+將 s06 的命中安排在局部第 117 幀，s07 從受擊動作第 3 幀接續。用共同事件推算下一鏡的起始姿勢，讓單鏡重跑仍有連續性。
+
+- B 版交換兩人的外觀，保留鏡頭與動作，驗證服裝和綁定。
+- C 版改變站位、身高比例、推鏡幅度及出招節奏，維持總長，檢查握點、命中和構圖。三版只作內部測試。
+
+## 7. 渲染、快取與品質驗證
+
+1. Python 將每鏡解析成獨立設定，先匯入 Godot 資源。預建輸出資料夾，使用絕對路徑與參數陣列。子程序工作目錄固定，保留 stdout、stderr、版本及返回碼。
+2. Godot 在第一幀前同步載入素材並套初始姿勢。每次依幀號取樣一次，避免同時自動播放和手動推進。用可見的測試幀號檢查首尾是否偏移，驗收版移除幀號。
+3. 初期每鏡輸出 AVI，再由 FFmpeg 轉為同規格 MP4。若改 PNG 序列，核對檔名與首幀編號。每鏡先驗證才原子替換正式快取。整部片完成後再按設定清理中間檔。
+4. 快取鍵包含完整鏡頭參數、起始狀態、相依素材內容摘要、種子、解析度、引擎版本、渲染程式與編碼設定。動作跨鏡時，將銜接姿勢納入下一鏡的鍵。用失敗注入測試中斷續跑。
+5. 依鏡頭順序產生 FFmpeg concat 清單，先統一視訊規格和時間基準，再無重編碼合併。保留前次成功成片，輸出驗證通過才取代。
+
+下方是 M1 建立專案後的底層指令範例。執行位置為專案根目錄，先建立 build 和 output。主場景需自行解析雙連字號後的參數。
 
 ```bash
-vidlens analyze input/demo.mp4          # 執行階段 A 全部步驟（已存在的結果會跳過）
-vidlens analyze input/demo.mp4 --force  # 強制重跑
-vidlens validate workspace/demo/edl/v1.json
-vidlens render workspace/demo/edl/v1.json
-vidlens preview workspace/demo/edl/v1.json   # 輸出低解析度預覽，快速確認
+godot --headless --path engine --import
+godot --path engine --write-movie ../build/smoke.avi --fixed-fps 30 --quit-after 90 -- --spec ../episodes/smoke.json --shot s01
+ffmpeg -y -i build/smoke.avi -an -c:v libx264 -crf 18 -pix_fmt yuv420p -movflags +faststart output/smoke.mp4
+ffprobe -v error -select_streams v:0 -count_frames -show_entries stream=width,height,avg_frame_rate,nb_read_frames,duration -of json output/smoke.mp4
 ```
 
-## 9. CLAUDE.md 內容（放在專案根目錄）
+相對路徑範例假設 Godot 工作目錄切換至 engine。正式 CLI 一律解析為絕對路徑。若系統執行檔名為 godot4 或含版本號，由 doctor 提供實際路徑。
 
-```markdown
-# vidlens 工作規則
-- 分析影片前，先確認 workspace/<影片名>/video_index.md 是否存在；不存在就執行 `vidlens analyze`。
-- 只讀 video_index.md 理解內容。只有在逐字稿無法判斷畫面時，才開啟特定縮圖牆，且一次最多一張。
-- 不要直接讀取影片檔、proxy.mp4 或逐張截圖。
-- 剪輯需求一律先產出 edl/vN.json，並用白話說明每段內容，等使用者確認後才執行 render。
-- 修改需求時建立新版本 EDL，不覆蓋舊版。
-- 不修改 input/ 內任何檔案。
-- 回覆使用繁體中文。
-```
+### 驗收清單
 
-## 10. 開發里程碑
+- [ ] 檢查完整解碼、解析度、幀率、總幀數和時長，允許時長誤差至多一幀。禁止用補幀掩蓋漏幀。
+- [ ] 檢查全黑、異常靜止、角色出框、握柄分離及腳底偏移。對預定停格、淡出、手部特寫設鏡頭例外。警告輸出鏡頭 ID、幀號及截圖。
+- [ ] 每秒抽兩幀，加上命中、拔劍、切鏡前後各兩幀製作接觸表。人工以正常速度及慢速複查臉型、穿模、左右方向和節奏。
+- [ ] 關閉全部特效後仍能辨認動作。不能只靠整張圖片平移或縮放通過美術驗收。
+- [ ] 分開報告素材準備、人工修正、渲染、編碼和總耗時。記錄 CPU、GPU、版本、峰值磁碟用量、重跑鏡頭數和快取命中數。
 
-- **M1 基礎分析**：probe、proxy、transcribe、`video_index.md`（僅逐字稿）。可用一支 5 分鐘影片測試。
-- **M2 視覺資訊**：scenes、sheets、silence，併入索引。
-- **M3 剪輯輸出**：EDL 格式、驗證、render、preview。
-- **M4 體驗優化**：字幕燒錄、直式（9:16）輸出、背景音樂、多支影片合併。
-- **M5（選用）**：自動去除靜音與口頭禪（「嗯」「那個」）、自動產生精華候選清單。
+**量產決策**　先測 A、B、C 冷快取，再測只改 s04 的暖快取。把每 30 秒自動生產低於 5 分鐘、人工修改低於 10 分鐘列作待驗證目標。首套原畫與骨架建置另計。若換裝需要逐人重畫動作，先改善素材規格。若修圖最耗時，先改善分層和補圖。三支測試片不足以推估長篇量產良率。
 
-## 11. Token 預算參考
+## 8. 官方技術依據
 
-- 10 分鐘談話影片的逐字稿：約數千 token（純文字，最划算）。
-- 一張 4x4、寬 1920px 級的縮圖牆：約 1,000–2,000 token，涵蓋 16 個場景。
-- 目標：一般分析請求控制在逐字稿 + 至多 2 張縮圖牆以內。
+| 來源 | 更新日期 | 支持內容 | 限制 |
+|---|---|---|---|
+| [Godot 授權](https://godotengine.org/license/) | 未標示 | MIT 授權與商用 | 對外散布引擎須保留聲明 |
+| [Godot 2D Skeletons](https://docs.godotengine.org/en/stable/tutorials/animation/2d_skeletons.html) | 未標示 | 原生骨架和網格 | 教程標示未完全更新至 4.8，實機核對 |
+| [Godot Creating movies](https://docs.godotengine.org/en/stable/tutorials/animation/creating_movies.html) | 未標示 | 離線渲染及固定幀數 | 不保證本機速度 |
+| [Krita 授權](https://krita.org/en/about/license/) | 未標示 | 可製作商業美術 | 外部素材另核對 |
+| [FFmpeg 授權](https://ffmpeg.org/legal.html) | 未標示 | 編碼工具授權 | 建置選項及再散布條件有差異 |
 
-## 12. 待決定事項
-
-- Whisper 模型大小（`small` 較快、`medium` 中文較準），視電腦效能決定。
-- 是否有 GPU（影響轉錄速度）。
-- 主要輸出平台（YouTube 橫式／Reels、Shorts 直式），決定預設解析度。
+本文件定義待開發功能與驗收規格。尚未實作動畫引擎、生成角色或測得完整影片製作時間。
