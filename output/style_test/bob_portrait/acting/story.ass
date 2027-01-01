@@ -1,0 +1,25 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+ScaledBorderAndShadow: yes
+YCbCr Matrix: TV.709
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Story,Microsoft JhengHei,40,&H00F3FAFF,&H00FFFFFF,&H52120E09,&H7815100D,-1,0,0,0,100,100,2,0,1,1.6,1,2,55,55,54,1
+Style: Title,DFKai-SB,151,&H00272213,&H00FFFFFF,&HA0FAFAFA,&HFFFFFFFF,0,0,0,0,100,100,16,0,1,2,0,5,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.40,0:00:03.82,Title,,0,0,0,,{\blur5\fad(640,580)\pos(644,336)}借春
+Dialogue: 0,0:00:04.62,0:00:08.57,Story,,0,0,0,,{\fad(240,230)}師父過世那年，院裡的梅樹也枯了。
+Dialogue: 0,0:00:09.23,0:00:12.77,Story,,0,0,0,,{\fad(200,230)}十年了，我還是習慣多倒一杯。
+Dialogue: 0,0:00:13.64,0:00:16.04,Story,,0,0,0,,{\fad(190,110)}「阿衡，若只剩最後一劍，
+Dialogue: 0,0:00:16.06,0:00:18.13,Story,,0,0,0,,{\fad(110,180)}你要留給誰？」
+Dialogue: 0,0:00:19.22,0:00:22.45,Story,,0,0,0,,{\fad(250,230)}那時我說，留給天下第一。
+Dialogue: 0,0:00:23.26,0:00:26.53,Story,,0,0,0,,{\fad(180,180)}如今，劍氣只夠再出一劍。
+Dialogue: 0,0:00:28.45,0:00:29.77,Story,,0,0,0,,{\fad(230,190)}師父，
+Dialogue: 0,0:00:29.84,0:00:32.54,Story,,0,0,0,,{\fad(120,200)}弟子替您借個春天。
+Dialogue: 0,0:00:47.92,0:00:50.42,Story,,0,0,0,,{\fad(360,360)}您看，梅花開了。
+Dialogue: 0,0:00:50.82,0:00:53.03,Story,,0,0,0,,{\fad(300,440)}茶還熱著呢。

@@ -1,0 +1,14 @@
+config_version=5
+[application]
+config/name="Borrowed Spring"
+run/main_scene="res://spring.tscn"
+boot_splash/show_image=false
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+[movie_writer]
+movie_file=""
+[rendering]
+renderer/rendering_method="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false

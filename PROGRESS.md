@@ -1,6 +1,8 @@
 # 動態漫畫進度
 
-規格見 [plan.md](plan.md)。最後更新：2026-12-30。
+規格見 [plan.md](plan.md)。最後更新：2027-01-01。
+
+[《借春》第三版原始碼與技術說明](output/style_test/bob_portrait/acting/README.md) 記錄另一套獨立的 Godot 2.5D 實驗。它沒有使用 `engine/` 的骨架與動作規格，下表仍以原動態漫畫管線的驗收結果為準。
 
 | 階段 | 狀態 |
 |---|---|

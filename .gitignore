@@ -22,6 +22,33 @@ workspace/*/*
 output/*
 !output/.gitkeep
 
+# 《借春》V3 的執行路徑固定在 output/。只追蹤列出的原始碼、參數和文件。
+!output/style_test/
+output/style_test/*
+!output/style_test/bob_portrait/
+output/style_test/bob_portrait/*
+!output/style_test/bob_portrait/acting/
+output/style_test/bob_portrait/acting/*
+!output/style_test/bob_portrait/acting/project.godot
+!output/style_test/bob_portrait/acting/spring.tscn
+!output/style_test/bob_portrait/acting/spring.gd
+!output/style_test/bob_portrait/acting/limbs.gd
+!output/style_test/bob_portrait/acting/limb.gdshader
+!output/style_test/bob_portrait/acting/spring.gdshader
+!output/style_test/bob_portrait/acting/talk.gdshader
+!output/style_test/bob_portrait/acting/motion.gdshaderinc
+!output/style_test/bob_portrait/acting/speech.gdshaderinc
+!output/style_test/bob_portrait/acting/voice.py
+!output/style_test/bob_portrait/acting/timing.py
+!output/style_test/bob_portrait/acting/mix.py
+!output/style_test/bob_portrait/acting/phones.json
+!output/style_test/bob_portrait/acting/lips.json
+!output/style_test/bob_portrait/acting/story.ass
+!output/style_test/bob_portrait/acting/compare.ass
+!output/style_test/bob_portrait/acting/render.ps1
+!output/style_test/bob_portrait/acting/REVIEW.md
+!output/style_test/bob_portrait/acting/README.md
+
 # 對話中貼上的截圖會落在專案根目錄
 image.png
 
