@@ -39,3 +39,14 @@
 ## 下一步
 
 M2：精修人物、做第二套外觀、新增側面行走與揮劍，並排輸出角色圖給使用者確認畫風。
+
+## 借春 V4 獨立實驗
+Phase 1 完成。分支 experiment/borrowed-spring-v4。V3 第 984–1086 幀僅肩腕有順序旋轉，髖膝無骨鏈。劍身大部採同一變換，不能據此認定已彎曲。engine 的 Skeleton2D 目前以 Sprite2D 掛點播放 JSON，無此鏡頭的權重與足部約束。A 測試分件蒙皮及雙段腿 IK，B 預計測十張姿勢原畫，C 預計投影 Skeleton3D。比較固定 103 幀、720p30，先看接地與握劍，再評估遮擋及素材成本。參考 https://docs.godotengine.org/en/stable/tutorials/animation/2d_skeletons.html 與 https://github.com/godotengine/godot/blob/master/scene/2d/polygon_2d.cpp 。
+
+### Phase 2 ｜V4-A 首輪實測，尚未通過美術驗收
+
+從 repo 根目錄執行 powershell -NoProfile -File experiments/v4/render.ps1。需要本機 Godot 4.8、FFmpeg、原 cast.png 與 output/v4/plate.png（請保留，output 未版控）。輸出同目錄 clean、fx、rig、compare MP4、sheet.png、關節 CSV。三版各 103 幀 720p30，對照左 V3 右 A，1920×540。整批含編碼 22.57 秒。沙箱有 Godot 日誌、憑證及快取權限提示，輸出幀數已核對。
+
+actor.json 定義 836×470 座標、16 骨與輪廓，分件前四欄為主骨、次骨、混合中心、半寬。strike.json 分軌以幀號與角度取樣，hip 為位移和角度，step 為足部偏移。main.gd 使用雙段腿 IK、肘部限制、Polygon2D 權重、持劍手剛體與分軌衣髮。粒子按固定 302 偏移生成。CSV 量測全程後腳誤差小於 0.001 設計單位，前腳第 35 幀起同樣小於 0.001，握點至劍尖長度極差 0.000183。這些量測只驗證骨架位置。
+
+沿用一張角色原圖，生成空景一張，工具呼叫約 31 秒，人工描點及調整未獨立計時。面貌一致，跨步可見，但原畫已為弓步，蓄力仍偏平。髮尾切邊、袖底與腰部缺圖，暫用深色襯底與重疊分件補縫。手與劍仍共用紋理，後臂簡化，身體旋轉只是平面角度，沒有完整遮擋重繪。簡化劍光與粒子未移植 V3 全部光影。現階段必須逐圖描點，尚無第二人物換皮測試，不適合直接量產。下一步補分層衣料、獨立手指與劍、驗證不同體型及足底像素。B、C 尚未執行。
